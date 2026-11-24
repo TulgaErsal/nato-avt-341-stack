@@ -72,12 +72,12 @@ TEST(FindVehicleOnLineOfSight, ReportBesideTheLineOfSightDoesNotMatch)
 
 TEST(FindVehicleOnLineOfSight, RangeToleranceGrowsWithRangeAboveItsMinimum)
 {
-    const std::map<std::string, nav_msgs::msg::Odometry> near{{"MRZR2", MakeOdom(10.0, 0.0)}};
-    EXPECT_TRUE(FindVehicleOnLineOfSight(MakePoint(16.5, 0.0), MakePoint(0.0, 0.0), near, 3.5, 0.35, 7.0).has_value());
-    EXPECT_FALSE(FindVehicleOnLineOfSight(MakePoint(17.5, 0.0), MakePoint(0.0, 0.0), near, 3.5, 0.35, 7.0).has_value());
-    const std::map<std::string, nav_msgs::msg::Odometry> far{{"MRZR2", MakeOdom(60.0, 0.0)}};
-    EXPECT_TRUE(FindVehicleOnLineOfSight(MakePoint(80.0, 0.0), MakePoint(0.0, 0.0), far, 3.5, 0.35, 7.0).has_value());
-    EXPECT_FALSE(FindVehicleOnLineOfSight(MakePoint(82.0, 0.0), MakePoint(0.0, 0.0), far, 3.5, 0.35, 7.0).has_value());
+    const std::map<std::string, nav_msgs::msg::Odometry> near_poses{{"MRZR2", MakeOdom(10.0, 0.0)}};
+    EXPECT_TRUE(FindVehicleOnLineOfSight(MakePoint(16.5, 0.0), MakePoint(0.0, 0.0), near_poses, 3.5, 0.35, 7.0).has_value());
+    EXPECT_FALSE(FindVehicleOnLineOfSight(MakePoint(17.5, 0.0), MakePoint(0.0, 0.0), near_poses, 3.5, 0.35, 7.0).has_value());
+    const std::map<std::string, nav_msgs::msg::Odometry> far_poses{{"MRZR2", MakeOdom(60.0, 0.0)}};
+    EXPECT_TRUE(FindVehicleOnLineOfSight(MakePoint(80.0, 0.0), MakePoint(0.0, 0.0), far_poses, 3.5, 0.35, 7.0).has_value());
+    EXPECT_FALSE(FindVehicleOnLineOfSight(MakePoint(82.0, 0.0), MakePoint(0.0, 0.0), far_poses, 3.5, 0.35, 7.0).has_value());
 }
 
 TEST(FindVehicleOnLineOfSight, ReportBehindTheObserverDoesNotMatch)

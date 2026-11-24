@@ -38,9 +38,9 @@ inline Segment2d CameraExtent(const Eigen::Vector2d& observer, const Eigen::Vect
         return PointSegment(estimate);
     }
     const Eigen::Vector2d unit = ray / range;
-    const double near = std::min(settings.near_fraction * range, settings.near_max);
-    const double far = std::min(settings.far_fraction * range, settings.far_max);
-    return {estimate - near * unit, estimate + far * unit};
+    const double near_offset = std::min(settings.near_fraction * range, settings.near_max);
+    const double far_offset = std::min(settings.far_fraction * range, settings.far_max);
+    return {estimate - near_offset * unit, estimate + far_offset * unit};
 }
 
 inline double PointSegmentDistance(const Eigen::Vector2d& point, const Segment2d& segment) {

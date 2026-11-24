@@ -501,19 +501,19 @@ TEST_F(ObjectTrackerToiContactTest, TrackWhoseDetectionLandsOnAnInvestigatedTarg
 }
 
 TEST_F(ObjectTrackerToiContactTest, LidarTrackedTargetHiddenByAnInvestigatedOneInFrontKeepsItsTrack) {
-    constexpr double far = 30.0;
-    constexpr double near = 15.0;
+    constexpr double far_range = 30.0;
+    constexpr double near_range = 15.0;
     PublishCameraInfo();
-    PublishInvestigated(CAMERA_X + near, CAMERA_Y + 0.3);
+    PublishInvestigated(CAMERA_X + near_range, CAMERA_Y + 0.3);
     Spin(100ms);
-    TrackFrames({0.0}, 20, {far}, {CAMERA_X + far, CAMERA_Y});
+    TrackFrames({0.0}, 20, {far_range}, {CAMERA_X + far_range, CAMERA_Y});
     ASSERT_FALSE(contacts_.empty());
     const int32_t track_sec = contacts_.back().reports.front().track_start.sec;
     contacts_.clear();
 
     for (int i = 0; i < 20; ++i) {
-        PublishObstacles({{9, CAMERA_X + near, CAMERA_Y + 0.3}, {7, CAMERA_X + far, CAMERA_Y}});
-        PublishDetections({0.3}, {near});
+        PublishObstacles({{9, CAMERA_X + near_range, CAMERA_Y + 0.3}, {7, CAMERA_X + far_range, CAMERA_Y}});
+        PublishDetections({0.3}, {near_range});
         Spin(100ms);
     }
 
@@ -521,30 +521,30 @@ TEST_F(ObjectTrackerToiContactTest, LidarTrackedTargetHiddenByAnInvestigatedOneI
     for (const auto& contact : contacts_) {
         const auto& p = contact.reports.front();
         EXPECT_EQ(p.track_start.sec, track_sec);
-        EXPECT_NEAR(p.position.x, CAMERA_X + far, 1.0);
+        EXPECT_NEAR(p.position.x, CAMERA_X + far_range, 1.0);
         EXPECT_NEAR(p.position.y, CAMERA_Y, 1.0);
     }
 }
 
 TEST_F(ObjectTrackerToiContactTest, CameraTrackedTargetHiddenByAMuchNearerInvestigatedOneIsNotReleasedThere) {
-    constexpr double far = 40.0;
-    constexpr double near = 15.0;
+    constexpr double far_range = 40.0;
+    constexpr double near_range = 15.0;
     PublishCameraInfo();
-    PublishInvestigated(CAMERA_X + near, CAMERA_Y);
+    PublishInvestigated(CAMERA_X + near_range, CAMERA_Y);
     Spin(100ms);
-    TrackFrames({0.0}, 20, {far});
+    TrackFrames({0.0}, 20, {far_range});
     ASSERT_FALSE(contacts_.empty());
     contacts_.clear();
 
     for (int i = 0; i < 20; ++i) {
-        PublishObstacles({{9, CAMERA_X + near, CAMERA_Y}});
-        PublishDetections({0.0}, {near});
+        PublishObstacles({{9, CAMERA_X + near_range, CAMERA_Y}});
+        PublishDetections({0.0}, {near_range});
         Spin(100ms);
     }
 
     EXPECT_TRUE(released_.empty());
     for (const auto& contact : contacts_) {
-        EXPECT_GT(contact.reports.front().position.x, CAMERA_X + 0.75 * far);
+        EXPECT_GT(contact.reports.front().position.x, CAMERA_X + 0.75 * far_range);
     }
 }
 
