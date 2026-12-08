@@ -51,7 +51,7 @@ def tf2_nodes(context):
             package='tf2_ros',
             executable='static_transform_publisher',
             name='cg_to_cage_publisher',
-            arguments=["0.8", "0", "1.2", "0", "0", "0", "cg_link", "cage_link"]
+            arguments=["0.78", "0", "0.97", "0", "0", "0", "cg_link", "cage_link"]
         ),
         Node(
             package='tf2_ros',
