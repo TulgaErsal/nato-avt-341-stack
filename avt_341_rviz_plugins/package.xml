@@ -26,12 +26,14 @@
   <depend>rviz_ogre_vendor</depend>
   <depend>rviz_default_plugins</depend>
   <depend>yaml_cpp_vendor</depend>
+  <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
   <depend>tf2</depend>
   <depend>tf2_geometry_msgs</depend>
   <depend>qtbase5-dev</depend>
   <depend>libqt5-svg-dev</depend>
 
+  <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 

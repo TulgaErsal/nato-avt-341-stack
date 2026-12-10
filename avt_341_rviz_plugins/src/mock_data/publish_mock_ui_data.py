@@ -32,9 +32,12 @@ from rclpy.qos import (QoSDurabilityPolicy, QoSHistoryPolicy, QoSProfile,
                        QoSReliabilityPolicy)
 
 from std_msgs.msg import Header, Float64
-from geometry_msgs.msg import Pose, Point, Quaternion, Twist, Vector3
+from geometry_msgs.msg import (Pose, Point, Quaternion, TransformStamped, Twist,
+                               Vector3)
 from nav_msgs.msg import OccupancyGrid, Odometry
 from map_msgs.msg import OccupancyGridUpdate
+from sensor_msgs.msg import NavSatFix, NavSatStatus
+from tf2_msgs.msg import TFMessage
 
 from avt_341_msgs.msg import (ComputeTime, ComputeTimeArray, MapMarker,
                               MapMarkerList, MissionModuleStatus,
@@ -110,6 +113,17 @@ GRID_SEG_PATCH_RADIUS_M: float = 5.0
 # included, the way nav2's costmap publisher does.
 GRID_UPDATE_RATE_HZ: float = 2.0
 GRID_UPDATE_WINDOW_CELLS: tuple = (6, 16)
+
+# Mock GPS (exercises the GeoTileMap display): each vehicle's antenna frame
+# `<vehicle_id>/gps_link` circles the map origin, published as a map -> gps_link
+# transform and a matching NavSatFix. The map frame is east-north-up with its
+# origin at the datum.
+GPS_DATUM_LAT_DEG: float = 47.1684
+GPS_DATUM_LON_DEG: float = -88.4891
+GPS_CIRCLE_RADIUS_STEP_M: float = 20.0
+GPS_CIRCLE_PERIOD_S: float = 120.0
+WGS84_SEMI_MAJOR_AXIS_M: float = 6378137.0
+WGS84_ECCENTRICITY_SQ: float = 6.69437999014e-3
 
 
 @dataclass(frozen=True)
@@ -254,6 +268,12 @@ class MockUiDataPublisher(Node):
             TopicSpec("avt_341/normal_segmentation_grid", OccupancyGrid, 0.1,
                       MockUiDataPublisher._make_segmentation_grid,
                       qos=LATCHED_QOS),
+            # The transform is listed first so it is out before the fix that
+            # the GeoTileMap display looks it up for.
+            TopicSpec("/tf", TFMessage, TICK_RATE_HZ,
+                      MockUiDataPublisher._make_gps_transform),
+            TopicSpec("gps/fix", NavSatFix, 5.0,
+                      MockUiDataPublisher._make_nav_sat_fix),
         ]
 
     def _create_jobs(self) -> List[PublishJob]:
@@ -705,6 +725,42 @@ class MockUiDataPublisher(Node):
         marker.type = marker_type
         marker.pose = self._random_marker_pose()
         return marker
+
+    def _gps_position(self, vehicle_id: str) -> tuple:
+        """Map-frame (east, north) position of the vehicle's GPS antenna now."""
+        index = VEHICLE_IDS.index(vehicle_id)
+        radius = GPS_CIRCLE_RADIUS_STEP_M * (index + 1)
+        seconds = self.get_clock().now().nanoseconds * 1e-9
+        angle = 2.0 * math.pi * (seconds / GPS_CIRCLE_PERIOD_S
+                                 + index / len(VEHICLE_IDS))
+        return radius * math.cos(angle), radius * math.sin(angle)
+
+    def _make_gps_transform(self, vehicle_id: str) -> TFMessage:
+        """The map -> gps_link transform of the vehicle's GPS antenna."""
+        east, north = self._gps_position(vehicle_id)
+        transform = TransformStamped()
+        transform.header = self._header(MAP_FRAME_ID)
+        transform.child_frame_id = f"{vehicle_id}/gps_link"
+        transform.transform.translation = Vector3(x=east, y=north, z=0.0)
+        transform.transform.rotation = self._yaw_quaternion(0.0)
+        return TFMessage(transforms=[transform])
+
+    def _make_nav_sat_fix(self, vehicle_id: str) -> NavSatFix:
+        """The fix at the antenna: the datum offset by its map position."""
+        east, north = self._gps_position(vehicle_id)
+        lat0 = math.radians(GPS_DATUM_LAT_DEG)
+        curvature = 1.0 - WGS84_ECCENTRICITY_SQ * math.sin(lat0) ** 2
+        prime_vertical = WGS84_SEMI_MAJOR_AXIS_M / math.sqrt(curvature)
+        meridional = prime_vertical * (1.0 - WGS84_ECCENTRICITY_SQ) / curvature
+
+        fix = NavSatFix()
+        fix.header = self._header(f"{vehicle_id}/gps_link")
+        fix.status.status = NavSatStatus.STATUS_FIX
+        fix.status.service = NavSatStatus.SERVICE_GPS
+        fix.latitude = GPS_DATUM_LAT_DEG + math.degrees(north / meridional)
+        fix.longitude = GPS_DATUM_LON_DEG + math.degrees(
+            east / (prime_vertical * math.cos(lat0)))
+        return fix
 
     # ------------------------------------------------------------- mock fields
 

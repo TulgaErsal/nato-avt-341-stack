@@ -1,8 +1,11 @@
 #ifndef MAP_IMAGE_H
 #define MAP_IMAGE_H
 
+#include <array>
+
 #include <OgreMaterial.h>
 #include <OgreTexture.h>
+#include <OgreVector3.h>
 
 class QImage;
 
@@ -41,6 +44,13 @@ public:
     /// pixel. A null/empty image clears the geometry (see valid()).
     void setImage( const QImage& image, float resolution );
 
+    /// As above, with the quad's corners given in the node's frame, ordered lower-left,
+    /// lower-right, upper-right, upper-left of the upright image.
+    void setImage( const QImage& image, const std::array<Ogre::Vector3, 4>& corners );
+
+    /// Generate mipmaps for images set from now on (stable when minified or viewed at an angle).
+    void setMipmaps( bool enabled );
+
     /// Global opacity multiplier in [0, 1]. Cheap: updates the texture-unit alpha op.
     void setAlpha( float alpha );
 
@@ -69,6 +79,7 @@ private:
     float alpha_ = 1.0f;
     bool draw_under_ = true;
     bool linear_ = true;
+    bool mipmaps_ = false;
 };
 
 } // end namespace rviz_plugins

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- GIS map tiles: a tiled sheet with a position pin -->
+  <g stroke="#005c99" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="8" y="12" width="48" height="40" rx="3" fill="#eaf6ff"/>
+    <path d="M24 12 V52 M40 12 V52 M8 32 H56" fill="none"/>
+    <path d="M32 46 C27 37 23 32 23 27 a9 9 0 0 1 18 0 C41 32 37 37 32 46 Z" fill="#00aaff"/>
+    <circle cx="32" cy="27" r="3" fill="#eaf6ff"/>
+  </g>
+</svg>

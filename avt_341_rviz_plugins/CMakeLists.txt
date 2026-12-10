@@ -23,6 +23,7 @@ find_package(ament_index_cpp REQUIRED)
 find_package(avt_341_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
@@ -54,8 +55,9 @@ endif()
 
 # Use Qt5 to match rviz_common installation. Svg renders the package's SVG icons
 # crisply at the display's DPI (see primitives/icon_utils). Gui provides QImage,
-# used by the StaticMap display to decode map image files.
-find_package(Qt5 REQUIRED COMPONENTS Widgets Svg Gui)
+# used by the StaticMap display to decode map image files. Network fetches the
+# GeoTileMap display's map tiles.
+find_package(Qt5 REQUIRED COMPONENTS Widgets Svg Gui Network)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
@@ -79,6 +81,7 @@ set(SRC_FILES
     src/display_plugins/map_marker_list_display.cpp
     src/display_plugins/map_marker_properties.cpp
     src/display_plugins/static_map_image_display.cpp
+    src/display_plugins/geo_tile_map_display.cpp
     src/display_plugins/augmented_map_display.cpp
     src/display_plugins/map_color_scheme.cpp
     src/display_plugins/legend_display.cpp
@@ -118,7 +121,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 )
 
 # Link Qt5
-target_link_libraries(${PROJECT_NAME} Qt5::Widgets Qt5::Svg Qt5::Gui)
+target_link_libraries(${PROJECT_NAME} Qt5::Widgets Qt5::Svg Qt5::Gui Qt5::Network)
 
 # Link yaml-cpp (target name differs between yaml-cpp releases)
 if(TARGET yaml-cpp::yaml-cpp)
@@ -151,6 +154,7 @@ ament_target_dependencies(${PROJECT_NAME}
   avt_341_msgs
   geometry_msgs
   nav_msgs
+  sensor_msgs
   std_msgs
   tf2
   tf2_geometry_msgs
@@ -208,6 +212,9 @@ install(FILES resources/plugin_icons/map_markers.svg
 install(FILES resources/plugin_icons/static_map_image.svg
   DESTINATION "share/${PROJECT_NAME}/icons/classes"
   RENAME "StaticMapImage.svg")
+install(FILES resources/plugin_icons/geo_tile_map.svg
+  DESTINATION "share/${PROJECT_NAME}/icons/classes"
+  RENAME "GeoTileMap.svg")
 install(FILES resources/plugin_icons/augmented_map.svg
   DESTINATION "share/${PROJECT_NAME}/icons/classes"
   RENAME "AugmentedMap.svg")
@@ -236,6 +243,7 @@ ament_export_dependencies(
   avt_341_msgs
   geometry_msgs
   nav_msgs
+  sensor_msgs
   std_msgs
   tf2
   tf2_geometry_msgs
@@ -243,5 +251,11 @@ ament_export_dependencies(
 
 # Export RViz Plugin
 pluginlib_export_plugin_description_file(rviz_common rviz_plugins.xml)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(geo_tile_math_test test/geo_tile_math_test.cpp)
+  target_include_directories(geo_tile_math_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
+endif()
 
 ament_package()

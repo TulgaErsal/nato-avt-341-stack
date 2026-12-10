@@ -86,9 +86,24 @@ void MapImage::clearGeometry()
 
 void MapImage::setImage( const QImage& image, float resolution )
 {
+    if ( image.isNull() || resolution <= 0.0f )
+    {
+        clearGeometry();
+        return;
+    }
+
+    // Lower-left corner at the node origin, extending +X (width) and +Y (height).
+    const float w = static_cast<float>( image.width() ) * resolution;
+    const float h = static_cast<float>( image.height() ) * resolution;
+    setImage( image, { Ogre::Vector3( 0.0f, 0.0f, 0.0f ), Ogre::Vector3( w, 0.0f, 0.0f ),
+                       Ogre::Vector3( w, h, 0.0f ), Ogre::Vector3( 0.0f, h, 0.0f ) } );
+}
+
+void MapImage::setImage( const QImage& image, const std::array<Ogre::Vector3, 4>& corners )
+{
     clearGeometry();
 
-    if ( image.isNull() || image.width() <= 0 || image.height() <= 0 || resolution <= 0.0f )
+    if ( image.isNull() || image.width() <= 0 || image.height() <= 0 )
     {
         return;
     }
@@ -113,7 +128,7 @@ void MapImage::setImage( const QImage& image, float resolution )
         "avt_341_map_image_tex_" + id,
         Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, stream,
         static_cast<std::uint16_t>( width ), static_cast<std::uint16_t>( height ),
-        Ogre::PF_BYTE_RGBA, Ogre::TEX_TYPE_2D, 0 );
+        Ogre::PF_BYTE_RGBA, Ogre::TEX_TYPE_2D, mipmaps_ ? Ogre::MIP_UNLIMITED : 0 );
 
     // Point a fresh texture unit at the new texture: RGB straight from the texture,
     // alpha = texture-alpha * global-alpha (LBS_MANUAL), so opacity is adjustable live.
@@ -128,23 +143,19 @@ void MapImage::setImage( const QImage& image, float resolution )
     setAlpha( alpha_ );
     setInterpolation( linear_ );
 
-    // Build the quad in local meters: lower-left corner at the node origin, extending
-    // +X (width) and +Y (height). Texture v is flipped so image row 0 (top) maps to
-    // the +Y edge, i.e. the image is shown upright.
-    const float w = static_cast<float>( width ) * resolution;
-    const float h = static_cast<float>( height ) * resolution;
-
+    // Build the quad from its corners. Texture v is flipped so image row 0 (top) maps
+    // to the upper edge, i.e. the image is shown upright.
     quad_ = scene_manager_->createManualObject( "avt_341_map_image_obj_" + id );
     quad_->begin( material_->getName(), Ogre::RenderOperation::OT_TRIANGLE_LIST );
 
     // Triangle 1: LL, LR, UR
-    quad_->position( 0.0f, 0.0f, 0.0f ); quad_->textureCoord( 0.0f, 1.0f );
-    quad_->position( w, 0.0f, 0.0f );    quad_->textureCoord( 1.0f, 1.0f );
-    quad_->position( w, h, 0.0f );       quad_->textureCoord( 1.0f, 0.0f );
+    quad_->position( corners[0] ); quad_->textureCoord( 0.0f, 1.0f );
+    quad_->position( corners[1] ); quad_->textureCoord( 1.0f, 1.0f );
+    quad_->position( corners[2] ); quad_->textureCoord( 1.0f, 0.0f );
     // Triangle 2: LL, UR, UL
-    quad_->position( 0.0f, 0.0f, 0.0f ); quad_->textureCoord( 0.0f, 1.0f );
-    quad_->position( w, h, 0.0f );       quad_->textureCoord( 1.0f, 0.0f );
-    quad_->position( 0.0f, h, 0.0f );    quad_->textureCoord( 0.0f, 0.0f );
+    quad_->position( corners[0] ); quad_->textureCoord( 0.0f, 1.0f );
+    quad_->position( corners[2] ); quad_->textureCoord( 1.0f, 0.0f );
+    quad_->position( corners[3] ); quad_->textureCoord( 0.0f, 0.0f );
 
     quad_->end();
     node_->attachObject( quad_ );
@@ -175,10 +186,24 @@ void MapImage::setDrawUnder( bool under )
 void MapImage::setInterpolation( bool linear )
 {
     linear_ = linear;
-    if ( tex_unit_ != nullptr )
+    if ( tex_unit_ == nullptr )
+    {
+        return;
+    }
+    if ( linear && mipmaps_ )
+    {
+        tex_unit_->setTextureFiltering( Ogre::TFO_ANISOTROPIC );
+        tex_unit_->setTextureAnisotropy( 8 );
+    }
+    else
     {
         tex_unit_->setTextureFiltering( linear ? Ogre::TFO_BILINEAR : Ogre::TFO_NONE );
     }
+}
+
+void MapImage::setMipmaps( bool enabled )
+{
+    mipmaps_ = enabled;
 }
 
 } // namespace avt_341::rviz_plugins

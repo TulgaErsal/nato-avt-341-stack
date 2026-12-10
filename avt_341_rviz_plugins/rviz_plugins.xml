@@ -80,6 +80,19 @@
       height are taken from the image.
     </description>
   </class>
+  <class name="avt_341_rviz_plugins/GeoTileMap"
+         type="avt_341::rviz_plugins::GeoTileMapDisplay"
+         base_class_type="rviz_common::Display">
+    <description>
+      Lays GIS raster map tiles (XYZ / slippy map, e.g. OpenStreetMap or satellite
+      imagery) flat on the ground around the position reported on a
+      sensor_msgs/NavSatFix topic. Tiles come from a URL template (a tile server or
+      a local tile folder) and downloads are cached on disk. The imagery is tied to
+      a reference frame through the fix and the antenna's TF position, with a yaw
+      offset for frames that are not east-north-up.
+    </description>
+    <message_type>sensor_msgs/msg/NavSatFix</message_type>
+  </class>
   <class name="avt_341_rviz_plugins/Legend"
          type="avt_341::rviz_plugins::LegendDisplay"
          base_class_type="rviz_common::Display">
