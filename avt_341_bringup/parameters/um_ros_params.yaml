@@ -1,5 +1,9 @@
 /**:
   ros__parameters:
+    vehicle_axle_distance_front: 1.565
+    vehicle_cg_to_front_axle_distance: 1.565
+    vehicle_wheelbase: 2.71534
+    vehicle_cg_height: 0.733
     frames:
       use_vehicle_prefix: false
       camera: 'flir_camera'
